@@ -938,6 +938,23 @@ a:hover {
   margin-bottom: var(--space-1);
 }
 
+.stream-row__recipient--contact {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-row__recipient-info {
+  min-width: 0;
+}
+
+.stream-row__recipient-address {
+  color: var(--muted-light);
+  font-size: 0.75rem;
+  margin: 0 0 var(--space-1);
+}
+
 .stream-row__schedule {
   color: var(--muted-light);
   line-height: 1.5;

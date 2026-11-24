@@ -45,10 +45,66 @@ function makeMockStream(status: StreamStatus): StreamRowData {
 const baseStream: StreamRowData = makeMockStream("active");
 
 describe("StreamRow", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it("renders correctly and contains the recipient and action button", () => {
     render(<StreamRow stream={baseStream} />);
     expect(screen.getByText("Recipient active")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+
+  it("shows a matching contact label with the truncated address still accessible", () => {
+    const recipient = "GABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGH";
+    window.localStorage.setItem(
+      "streampay_contacts",
+      JSON.stringify([
+        {
+          id: "contact-1",
+          label: "Saved recipient",
+          address: recipient.toLowerCase(),
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ]),
+    );
+
+    render(<StreamRow stream={{ ...baseStream, recipient }} />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: `Saved recipient, address ${recipient}`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("GABCDEFG...ABCDEFGH")).toBeInTheDocument();
+  });
+
+  it("updates the recipient label when the address book changes in another tab", () => {
+    const recipient = "GABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGH";
+    render(<StreamRow stream={{ ...baseStream, recipient }} />);
+    expect(screen.getByText(recipient)).toBeInTheDocument();
+
+    window.localStorage.setItem(
+      "streampay_contacts",
+      JSON.stringify([
+        {
+          id: "contact-1",
+          label: "Added later",
+          address: recipient,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ]),
+    );
+    fireEvent(
+      window,
+      new StorageEvent("storage", { key: "streampay_contacts" }),
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: `Added later, address ${recipient}`,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("lets the action button receive focus without inline focus styling", () => {

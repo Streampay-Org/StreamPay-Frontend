@@ -18,6 +18,7 @@ import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { Skeleton } from "./Skeleton";
 import { RowActionsMenu } from "./RowActionsMenu";
 import type { RovingGridCellProps } from "../streams/useRovingGrid";
+import { findContactByAddress, useAddressBook } from "../lib/address-book";
 
 const SWIPE_CANCEL_THRESHOLD = 80;
 const SWIPE_CANCEL_MAX = 160;
@@ -58,6 +59,43 @@ type StreamRowProps = {
    */
   loading?: boolean;
 };
+
+function StreamRecipient({
+  streamId,
+  recipient,
+  schedule,
+}: {
+  streamId: string;
+  recipient: string;
+  schedule: string;
+}) {
+  const contacts = useAddressBook();
+  const recipientContact = findContactByAddress(recipient, contacts);
+
+  return (
+    <div className="stream-row__recipient-info">
+      <h2
+        className={`stream-row__recipient${recipientContact ? " stream-row__recipient--contact" : ""}`}
+        id={`${streamId}-recipient`}
+        aria-label={
+          recipientContact
+            ? `${recipientContact.label}, address ${recipient}`
+            : undefined
+        }
+      >
+        {recipientContact?.label ?? recipient}
+      </h2>
+      {recipientContact && (
+        <p className="stream-row__recipient-address">
+          {recipient.length > 16
+            ? `${recipient.slice(0, 8)}...${recipient.slice(-8)}`
+            : recipient}
+        </p>
+      )}
+      <p className="stream-row__schedule">{schedule}</p>
+    </div>
+  );
+}
 
 /**
  * StreamRow renders a single payment stream card with status, progress,
@@ -344,12 +382,11 @@ export function StreamRow({
       >
         <div className="stream-row__identity">
           <RecipientAvatar recipient={stream.recipient} />
-          <div>
-            <h2 className="stream-row__recipient" id={`${stream.id}-recipient`}>
-              {stream.recipient}
-            </h2>
-            <p className="stream-row__schedule">{stream.schedule}</p>
-          </div>
+          <StreamRecipient
+            streamId={stream.id}
+            recipient={stream.recipient}
+            schedule={stream.schedule}
+          />
         </div>
         <StatusBadge status={stream.status} />
       </div>

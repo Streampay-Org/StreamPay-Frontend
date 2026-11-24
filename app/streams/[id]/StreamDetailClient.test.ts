@@ -81,6 +81,7 @@ function cancelledStream(): Stream {
 describe("StreamDetailClient", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.localStorage.clear();
     global.fetch = mockFetch as unknown as typeof fetch;
     jest.spyOn(window, "alert").mockImplementation(() => undefined);
   });
@@ -96,6 +97,47 @@ describe("StreamDetailClient", () => {
 
     expect(eventsLink).toBeInTheDocument();
     expect(eventsLink).toHaveAttribute("href", "/streams/stream-ada/events");
+  });
+
+  it("uses a saved contact label when the stream has no explicit label", () => {
+    const stream = { ...activeStream, label: undefined, email: undefined };
+    window.localStorage.setItem(
+      "streampay_contacts",
+      JSON.stringify([
+        {
+          id: "contact-1",
+          label: "Saved Ada",
+          address: stream.recipient.toLowerCase(),
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ]),
+    );
+
+    render(React.createElement(StreamDetailClient, { stream }));
+
+    expect(
+      screen.getByRole("heading", { name: "Saved Ada", level: 1 }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps an explicit stream label ahead of a saved contact label", () => {
+    window.localStorage.setItem(
+      "streampay_contacts",
+      JSON.stringify([
+        {
+          id: "contact-1",
+          label: "Saved Ada",
+          address: activeStream.recipient,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ]),
+    );
+
+    render(React.createElement(StreamDetailClient, { stream: activeStream }));
+
+    expect(
+      screen.getByRole("heading", { name: "Ada Creative Studio", level: 1 }),
+    ).toBeInTheDocument();
   });
 
   it("opens CancelStreamModal with refund preview for active streams", () => {

@@ -8,6 +8,12 @@ import { Modal } from "../components/Modal";
 import { ResetFiltersButton } from "../components/ResetFiltersButton";
 import { useToast } from "../hooks/useToast";
 import { safeStorage } from "../lib/safeStorage";
+import {
+  loadContacts,
+  saveContacts,
+  type Contact,
+  type RequiredMemo,
+} from "../lib/address-book";
 import { filterContacts, sortContacts, type ContactSortKey } from "./filter";
 import {
   buildExportCsv,
@@ -22,24 +28,7 @@ import {
   resolveFederationAddress,
 } from "../utils/federation";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export interface RequiredMemo {
-  type: "text" | "id" | "hash";
-  value: string;
-}
-
-export interface Contact {
-  id: string;
-  label: string;
-  /** Resolved Stellar account ID (G…) */
-  address: string;
-  /** Original federation address when the user entered one (user*domain.com) */
-  federationAddress?: string;
-  memo?: string;
-  requiredMemo?: RequiredMemo;
-  createdAt: string;
-}
+export type { Contact, RequiredMemo } from "../lib/address-book";
 
 export interface ContactPaymentTarget {
   address: string;
@@ -53,9 +42,6 @@ export function getContactPaymentTarget(contact: Contact): ContactPaymentTarget 
   };
 }
 
-// ─── localStorage persistence ─────────────────────────────────────────────────
-
-const CONTACTS_KEY = "streampay_contacts";
 const CONTACT_SORT_KEY = "streampay-contacts-sort";
 
 const SORT_OPTIONS: { value: ContactSortKey; label: string }[] = [
@@ -77,22 +63,6 @@ const DEMO_CONTACTS: Contact[] = [
   { id: "demo-kemi", label: "Kemi Onboarding Support", address: "GBVZZ5QKXB4T2YXQXDXQ2ZQKXB4T2YXQXDXQ2ZQKXB4T2YXQXDXQ2GQI", memo: "Weekly onboarding help", createdAt: "2026-04-10T11:00:00.000Z" },
   { id: "demo-yusuf", label: "Yusuf QA Partnership", address: "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGYWDEAVQBMJ7WGNB55IVJV", federationAddress: "yusuf*qa.example.com", createdAt: "2026-04-15T08:00:00.000Z" },
 ];
-
-function loadContacts(): Contact[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(CONTACTS_KEY);
-    if (raw === null && process.env.NODE_ENV !== "test") return DEMO_CONTACTS;
-    return raw ? (JSON.parse(raw) as Contact[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistContacts(contacts: Contact[]): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
-}
 
 // ─── Import / export constants ────────────────────────────────────────────────
 
@@ -792,7 +762,7 @@ export default function ContactsPage() {
   const toast = useToast();
 
   useEffect(() => {
-    setContacts(loadContacts());
+    setContacts(loadContacts(DEMO_CONTACTS));
     const storedSort = safeStorage.getItem(CONTACT_SORT_KEY);
     if (isContactSortKey(storedSort)) setSort(storedSort);
   }, []);
@@ -817,7 +787,7 @@ export default function ContactsPage() {
     const previous = contacts;
     setContacts(next);
     try {
-      persistContacts(next);
+      saveContacts(next);
     } catch (err) {
       setContacts(previous);
       const isQuota =

@@ -179,6 +179,14 @@ A live counter shows the filtered count vs total (e.g. "3 of 10 contacts").
 ## Persistence
 
 All contact data is stored client-side in `localStorage` under the key `streampay_contacts`.
+The shared persistence, types, address lookup, and client-side subscription live in
+[`app/lib/address-book.ts`](../app/lib/address-book.ts). Stream rows and detail
+headers resolve saved contact labels locally after mount; explicit stream labels
+take precedence over contact labels, followed by recipient email and address.
+The full address remains available in the stream row's accessible name and the
+stream detail's address field. Changes are refreshed from browser `storage`
+events, and same-tab contact edits notify mounted views without sending contact
+data to the server.
 
 ```typescript
 const CONTACTS_KEY = "streampay_contacts";
@@ -215,8 +223,8 @@ All colors use CSS custom properties defined in `globals.css`. The page inherits
 | `Modal` | `app/components/Modal.tsx` | Dialog wrapper for add/edit/delete flows |
 | `EmptyState` | `app/components/EmptyState.tsx` | Empty state with guidance steps |
 | `CopyAddress` | `app/components/CopyAddress.tsx` | Truncated address display with copy-to-clipboard |
-| `loadContacts()` | `app/contacts/page.tsx` | Reads contacts from localStorage |
-| `persistContacts()` | `app/contacts/page.tsx` | Writes contacts to localStorage |
+| `loadContacts()` | `app/lib/address-book.ts` | Reads contacts from localStorage |
+| `saveContacts()` | `app/lib/address-book.ts` | Writes contacts to localStorage and refreshes mounted views |
 
 ## Security considerations
 

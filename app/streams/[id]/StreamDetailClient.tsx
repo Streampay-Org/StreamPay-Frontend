@@ -16,6 +16,7 @@ import { fetchWithIdempotency } from "../../../lib/apiClient";
 import { isStreamPayError, normalizeError } from "../../lib/errors";
 import type { StreamPayError } from "../../lib/errors";
 import { exportStreamVestingAsIcs } from "../../utils/ics";
+import { findContactByAddress, useAddressBook } from "../../lib/address-book";
 
 type StreamDetailClientProps = {
   stream: Stream;
@@ -87,6 +88,13 @@ export function StreamDetailClient({
   onSwitchNetwork,
 }: StreamDetailClientProps) {
   const [current, setCurrent] = useState<Stream>(stream);
+  const contacts = useAddressBook();
+  const recipientContact = findContactByAddress(current.recipient, contacts);
+  const recipientLabel =
+    current.label ||
+    recipientContact?.label ||
+    current.email ||
+    current.recipient;
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDestructiveOpen, setIsDestructiveOpen] = useState(false);
   const [error, setError] = useState<StreamPayError | null>(null);
@@ -308,7 +316,7 @@ export function StreamDetailClient({
 
           <div className="detail-header-row flex-wrap sm:flex-nowrap items-center justify-between gap-3">
             <h1 className="page-hero__title detail-title text-xl sm:text-2xl font-bold">
-              {current.label || "Payment Stream"}
+              {recipientLabel}
             </h1>
             <div className="detail-badges-wrap flex items-center gap-2">
               <StatusBadge
@@ -590,7 +598,7 @@ export function StreamDetailClient({
           isOpen={isDestructiveOpen}
           onClose={() => setIsDestructiveOpen(false)}
           onConfirm={handleDestructiveAction}
-          recipientLabel={current.label || current.email || current.recipient}
+          recipientLabel={recipientLabel}
           requiresTypedAmount={actionSummary.requiresTypedAmount}
         />
       )}
