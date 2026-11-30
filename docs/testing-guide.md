@@ -19,6 +19,15 @@ A practical reference for writing and running tests in this repository.
 # Full Jest suite
 npm test
 
+# Three parallel CI-compatible shards
+npm test -- --shard=1/3 --coverage --coverageDirectory=coverage/shard-1
+npm test -- --shard=2/3 --coverage --coverageDirectory=coverage/shard-2
+npm test -- --shard=3/3 --coverage --coverageDirectory=coverage/shard-3
+
+# Merge shard reports (a missing shard is an error)
+node scripts/merge-coverage.mjs coverage/shard-1 coverage/shard-2 coverage/shard-3
+npx --yes nyc report --reporter=text --reporter=html
+
 # Single file
 npm test -- lib/format-bigint.test.ts
 
